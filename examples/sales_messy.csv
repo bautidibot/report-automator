@@ -1,0 +1,23 @@
+Fecha de Venta;Región ;Vendedor;Producto;Monto
+03/01/2026;Montevideo;Ana Pérez;Notebook;$ 1.250,00
+03/01/2026;Montevideo;Ana Pérez;Notebook;$ 1.250,00
+05/01/2026;Canelones ;Luis Gómez;Monitor;320.50
+11/01/2026;Maldonado;Sofía Rey;Teclado;45
+;;;;
+18/01/2026;Montevideo;Ana Pérez;Mouse;25,90
+22/01/2026;Colonia;Diego Silva;Notebook;1,180.00
+02/02/2026;Montevideo;Martín Díaz;Monitor;299
+07/02/2026;Canelones;Luis Gómez;Notebook;1.199,99
+14/02/2026;Maldonado;Sofía Rey;Monitor;n/a
+19/02/2026;Colonia;Diego Silva;Teclado;48,50
+25/02/2026;Montevideo;Martín Díaz;Notebook;1300
+fecha inválida;Montevideo;Ana Pérez;Mouse;30
+04/03/2026;Canelones;Luis Gómez;Mouse;27.5
+09/03/2026;Maldonado;Sofía Rey;Notebook;$1.320,00
+15/03/2026;Colonia;Diego Silva;Monitor;310
+21/03/2026;Montevideo;Ana Pérez;Teclado;52
+28/03/2026; Montevideo ;Martín Díaz;Monitor;305,75
+02/04/2026;Canelones;Luis Gómez;Teclado;
+08/04/2026;Maldonado;Sofía Rey;Mouse;29,90
+16/04/2026;Colonia;Diego Silva;Notebook;1.275,00
+23/04/2026;Montevideo;Ana Pérez;Notebook;1.410,00
