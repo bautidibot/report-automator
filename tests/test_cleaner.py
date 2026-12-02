@@ -63,3 +63,16 @@ def test_clean_dataframe_unknown_column_raises_helpful_error():
     raw = pd.DataFrame({"a": ["1"]})
     with pytest.raises(KeyError, match="Available columns: a"):
         clean_dataframe(raw, value_column="amount")
+
+
+def test_iso_dates_are_not_swapped_by_dayfirst():
+    # Excel date cells are read as "2026-01-03 00:00:00"; they must stay January 3rd.
+    raw = pd.DataFrame({"Fecha": ["2026-01-03 00:00:00", "05/02/2026"], "Monto": ["1", "2"]})
+    clean, _ = clean_dataframe(raw, value_column="Monto", date_column="Fecha")
+    assert clean["fecha"].tolist() == [pd.Timestamp(2026, 1, 3), pd.Timestamp(2026, 2, 5)]
+
+
+def test_duplicate_column_names_are_made_unique():
+    raw = pd.DataFrame([["1", "2"]], columns=["Monto", "Monto ($)"])
+    clean, _ = clean_dataframe(raw, value_column="Monto")
+    assert list(clean.columns) == ["monto", "monto_2"]

@@ -8,15 +8,15 @@ Many teams still fix exported spreadsheets by hand every week. They trim spaces,
 
 ## What it does
 
-1. **Loads** `.csv` (comma or semicolon separated), `.xlsx` or `.xls` files.
+1. **Loads** `.csv` (comma, semicolon, tab or `|` separated; UTF-8 or Windows/Latin-1 encoded), `.xlsx` or `.xls` files.
 2. **Cleans** the data:
-   - normalizes column names (`" Fecha de Venta "` → `fecha_de_venta`)
+   - normalizes column names (`" Fecha de Venta "` → `fecha_de_venta`), making repeated names unique (`monto`, `monto_2`)
    - trims text and treats blank cells as missing
    - removes empty rows and exact duplicates
    - parses amounts in different regional formats (`1.234,50`, `1,234.50`, `$ 1.250`, `(200)`)
-   - parses dates (day-first by default) and drops rows with invalid ones
+   - parses dates (day-first by default; ISO dates such as Excel date cells are always year-month-day) and drops rows with invalid ones
 3. **Summarizes**: key figures, totals per group (with share of total) and totals per month (with change vs. the previous month).
-4. **Writes** an Excel report with four sheets: `Summary` (key figures and a data-quality log), `By group` (with a bar chart), `By month` (with a line chart) and `Clean data`.
+4. **Writes** an Excel report (text that looks like a formula, e.g. `=1+1`, is stored as plain text) with four sheets: `Summary` (key figures and a data-quality log), `By group` (with a bar chart), `By month` (with a line chart) and `Clean data`.
 
 ## Quick start
 
@@ -51,6 +51,8 @@ INFO: Report written to reports/sales_messy_report.xlsx
 | `-v, --verbose` | Detailed logs |
 
 Column names can be written as they appear in the file (`"Región"`) or in normalized form (`region`).
+
+Errors (missing file, empty file, unknown column, report open in Excel, ...) are shown as a one-line message and the command exits with code 1. Use `-v` to see the full details.
 
 ### With Docker
 

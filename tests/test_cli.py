@@ -44,3 +44,27 @@ def test_missing_file_returns_error_code(tmp_path):
 
 def test_wrong_column_returns_error_code(tmp_path):
     assert main([str(EXAMPLE), "-o", str(tmp_path / "r.xlsx"), "--value", "precio"]) == 1
+
+
+def test_iso_dates_and_text_formulas_are_kept_safe(tmp_path):
+    source = tmp_path / "in.csv"
+    source.write_text("Fecha,Monto,Cliente\n2026-01-03,10,=1+1\n", encoding="utf-8")
+    output = tmp_path / "out.xlsx"
+
+    assert main([str(source), "-o", str(output), "--value", "Monto", "--date-column", "Fecha"]) == 0
+
+    wb = load_workbook(output)
+    assert wb["By month"]["A2"].value == "2026-01"
+    cell = wb["Clean data"]["C2"]
+    assert cell.value == "=1+1" and cell.data_type == "s"  # stored as text, not a formula
+
+
+def test_group_by_unknown_column_returns_error_code(tmp_path):
+    args = [str(EXAMPLE), "-o", str(tmp_path / "r.xlsx"), "--value", "Monto", "--group-by", "pais"]
+    assert main(args) == 1
+
+
+def test_empty_file_returns_error_code(tmp_path):
+    empty = tmp_path / "empty.csv"
+    empty.write_text("")
+    assert main([str(empty), "--value", "Monto"]) == 1

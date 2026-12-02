@@ -37,3 +37,14 @@ def test_by_month_totals_and_change(clean_sales):
     assert by_month["month"].tolist() == ["2026-01", "2026-02"]
     assert by_month["total"].tolist() == [150.0, 50.0]
     assert by_month["change_vs_prev"].iloc[1] == pytest.approx(-2 / 3)
+
+
+def test_change_from_zero_month_is_blank_not_infinite():
+    df = pd.DataFrame({"date": pd.to_datetime(["2026-01-05", "2026-02-05"]), "amount": [0.0, 10.0]})
+    by_month = summarize(df, "amount", date_column="date").by_month
+    assert pd.isna(by_month["change_vs_prev"].iloc[1])
+
+
+def test_unknown_group_column_raises_helpful_error(clean_sales):
+    with pytest.raises(KeyError, match="Available columns"):
+        summarize(clean_sales, "amount", group_by="country")
