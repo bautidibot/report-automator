@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.chart import BarChart, LineChart, Reference
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .cleaner import CleaningStats, normalize_column_name
+from .cleaner import CleaningStats, resolve_column
 from .summarizer import Summary
 
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
@@ -47,7 +50,7 @@ def write_report(
         _add_line_chart(ws, rows=len(summary.by_month))
 
     ws = wb.create_sheet("Clean data")
-    money = {normalize_column_name(value_column)} if value_column else set()
+    money = {resolve_column(clean_df, value_column)} if value_column else set()
     _write_table(ws, clean_df, money_cols=money, percent_cols=set())
 
     wb.save(path)
@@ -98,11 +101,10 @@ def _write_table(ws: Worksheet, df: pd.DataFrame, money_cols: set[str], percent_
 
     for row_idx, record in enumerate(df.itertuples(index=False), start=2):
         for col_idx, value in enumerate(record, start=1):
-            if pd.isna(value):
-                value = None
-            elif isinstance(value, pd.Timestamp):
-                value = value.to_pydatetime()
+            value = _excel_value(value)
             cell = ws.cell(row=row_idx, column=col_idx, value=value)
+            if isinstance(value, str) and value.startswith("="):
+                cell.data_type = "s"  # store as text, never as a formula
             name = df.columns[col_idx - 1]
             if name in money_cols:
                 cell.number_format = MONEY_FORMAT
@@ -112,12 +114,29 @@ def _write_table(ws: Worksheet, df: pd.DataFrame, money_cols: set[str], percent_
                 cell.number_format = "yyyy-mm-dd"
 
     for col_idx, name in enumerate(df.columns, start=1):
-        longest = max([len(str(name))] + [len(str(v)) for v in df.iloc[:200, col_idx - 1]])
+        longest = max([len(str(name))] + [len(str(v)) for v in df.iloc[:200, col_idx - 1].tolist()])
         ws.column_dimensions[get_column_letter(col_idx)].width = min(max(longest + 2, 10), 40)
     ws.freeze_panes = "A2"
 
 
+def _excel_value(value):
+    """Convert a pandas value into something openpyxl can store safely."""
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, pd.Timestamp):
+        return (value.tz_localize(None) if value.tzinfo else value).to_pydatetime()
+    if isinstance(value, str):
+        return ILLEGAL_CHARACTERS_RE.sub("", value)  # control characters break the file
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if value is None or pd.isna(value):
+        return None
+    return value
+
+
 def _add_bar_chart(ws: Worksheet, rows: int) -> None:
+    if rows == 0:
+        return
     chart = BarChart()
     chart.title = "Total by group"
     chart.legend = None
@@ -128,6 +147,8 @@ def _add_bar_chart(ws: Worksheet, rows: int) -> None:
 
 
 def _add_line_chart(ws: Worksheet, rows: int) -> None:
+    if rows == 0:
+        return
     chart = LineChart()
     chart.title = "Total by month"
     chart.legend = None

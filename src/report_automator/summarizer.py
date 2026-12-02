@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
-from .cleaner import normalize_column_name
+from .cleaner import resolve_column
 
 
 @dataclass
@@ -23,7 +24,7 @@ def summarize(
     date_column: str | None = None,
 ) -> Summary:
     """Compute overall KPIs, totals per group and totals per month."""
-    value_column = normalize_column_name(value_column)
+    value_column = resolve_column(df, value_column)
     values = df[value_column]
 
     kpis = {
@@ -36,10 +37,10 @@ def summarize(
 
     by_group = None
     if group_by:
-        group_by = normalize_column_name(group_by)
+        group_by = resolve_column(df, group_by)
+        keys = df[group_by].astype("string").fillna("(blank)").rename(group_by)
         by_group = (
-            df.assign(**{group_by: df[group_by].fillna("(blank)")})
-            .groupby(group_by)[value_column]
+            values.groupby(keys)
             .agg(total="sum", average="mean", records="count")
             .sort_values("total", ascending=False)
             .reset_index()
@@ -49,7 +50,7 @@ def summarize(
 
     by_month = None
     if date_column:
-        date_column = normalize_column_name(date_column)
+        date_column = resolve_column(df, date_column)
         by_month = (
             df.groupby(df[date_column].dt.to_period("M"))[value_column]
             .agg(total="sum", records="count")
@@ -57,6 +58,7 @@ def summarize(
             .rename(columns={date_column: "month"})
         )
         by_month["month"] = by_month["month"].astype(str)
-        by_month["change_vs_prev"] = by_month["total"].pct_change()
+        # A change from a zero month is undefined, not infinite.
+        by_month["change_vs_prev"] = by_month["total"].pct_change().replace([np.inf, -np.inf], np.nan)
 
     return Summary(kpis=kpis, by_group=by_group, by_month=by_month)
